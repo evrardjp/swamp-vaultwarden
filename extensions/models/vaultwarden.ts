@@ -1,5 +1,5 @@
 import { z } from "npm:zod@4";
-import type { ModelDefinition } from "jsr:@systeminit/swamp-testing";
+import type { ModelDefinition } from "jsr:@systeminit/swamp-testing@0.20260518.13";
 
 // @ts-ignore: Deno global available at bundle runtime
 const DenoCmd = Deno.Command;
@@ -16,10 +16,14 @@ async function sshRaw(
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = new DenoCmd("ssh", {
     args: [
-      "-o", "StrictHostKeyChecking=no",
-      "-o", "ConnectTimeout=10",
-      "-o", "BatchMode=yes",
-      "-i", keyPath,
+      "-o",
+      "StrictHostKeyChecking=no",
+      "-o",
+      "ConnectTimeout=10",
+      "-o",
+      "BatchMode=yes",
+      "-i",
+      keyPath,
       `${user}@${host}`,
       command,
     ],
@@ -42,7 +46,9 @@ async function sshOrThrow(
 ): Promise<string> {
   const r = await sshRaw(host, user, keyPath, command);
   if (r.code !== 0) {
-    throw new Error(`SSH command failed on ${host} (exit ${r.code}): ${r.stderr.slice(-500)}`);
+    throw new Error(
+      `SSH command failed on ${host} (exit ${r.code}): ${r.stderr.slice(-500)}`,
+    );
   }
   return r.stdout;
 }
@@ -55,7 +61,14 @@ async function scpOrThrow(
   remotePath: string,
 ): Promise<void> {
   const proc = new DenoCmd("scp", {
-    args: ["-o", "StrictHostKeyChecking=no", "-i", keyPath, localPath, `${user}@${host}:${remotePath}`],
+    args: [
+      "-o",
+      "StrictHostKeyChecking=no",
+      "-i",
+      keyPath,
+      localPath,
+      `${user}@${host}:${remotePath}`,
+    ],
     stdout: "piped",
     stderr: "piped",
   });
@@ -101,7 +114,14 @@ function parseEnvTemplate(content: string): Map<string, EnvVar> {
       const key = inner.slice(0, eqIdx).trim();
       const defaultValue = inner.slice(eqIdx + 1).trim();
       if (!vars.has(key)) {
-        vars.set(key, { key, defaultValue, description: descBuffer.join(" ").trim(), section: currentSection, commented: true, allowedValues: extractAllowedValues(descBuffer) });
+        vars.set(key, {
+          key,
+          defaultValue,
+          description: descBuffer.join(" ").trim(),
+          section: currentSection,
+          commented: true,
+          allowedValues: extractAllowedValues(descBuffer),
+        });
       }
       descBuffer = [];
       continue;
@@ -111,7 +131,14 @@ function parseEnvTemplate(content: string): Map<string, EnvVar> {
       const key = line.slice(0, eqIdx).trim();
       const defaultValue = line.slice(eqIdx + 1).trim();
       if (!vars.has(key)) {
-        vars.set(key, { key, defaultValue, description: descBuffer.join(" ").trim(), section: currentSection, commented: false, allowedValues: extractAllowedValues(descBuffer) });
+        vars.set(key, {
+          key,
+          defaultValue,
+          description: descBuffer.join(" ").trim(),
+          section: currentSection,
+          commented: false,
+          allowedValues: extractAllowedValues(descBuffer),
+        });
       }
       descBuffer = [];
       continue;
@@ -126,8 +153,12 @@ function parseEnvTemplate(content: string): Map<string, EnvVar> {
 
 function extractAllowedValues(lines: string[]): string[] {
   for (const line of lines) {
-    const match = line.toLowerCase().match(/(?:valid values?|possible values?|allowed values?)[:\s]+(.+)/);
-    if (match) return match[1].split(/[,|]/).map((v) => v.trim()).filter(Boolean);
+    const match = line.toLowerCase().match(
+      /(?:valid values?|possible values?|allowed values?)[:\s]+(.+)/,
+    );
+    if (match) {
+      return match[1].split(/[,|]/).map((v) => v.trim()).filter(Boolean);
+    }
   }
   return [];
 }
@@ -139,7 +170,11 @@ function quoteEnvValue(value: string): string {
   return `'${value.replace(/'/g, "'\\''")}'`;
 }
 
-function buildEnvFile(parsedVars: Map<string, EnvVar>, overrides: Record<string, string>, fqdn: string): string {
+function buildEnvFile(
+  parsedVars: Map<string, EnvVar>,
+  overrides: Record<string, string>,
+  fqdn: string,
+): string {
   const lines: string[] = [];
   const handled = new Set<string>();
 
@@ -198,12 +233,24 @@ function templateUrl(version: string): string {
 // ─── Schemas ──────────────────────────────────────────────────────────────────
 
 const GlobalArgsSchema = z.object({
-  version: z.string().default("latest").describe("Vaultwarden docker image tag and template branch"),
-  host: z.string().default("192.168.164.11").describe("IP or hostname of the vaultwarden VM"),
-  fqdn: z.string().default("vaultwarden.lab.evrard.eu").describe("FQDN for the DOMAIN env var and verify curl"),
-  sshUser: z.string().default("admin").describe("SSH user on the vaultwarden VM"),
-  sshKeyPath: z.string().default("~/.ssh/id_ed25519").describe("Path to SSH private key"),
-  workDir: z.string().default("/opt/vaultwarden").describe("Working directory on the VM for docker-compose files"),
+  version: z.string().default("latest").describe(
+    "Vaultwarden docker image tag and template branch",
+  ),
+  host: z.string().default("192.168.164.11").describe(
+    "IP or hostname of the vaultwarden VM",
+  ),
+  fqdn: z.string().default("vaultwarden.lab.evrard.eu").describe(
+    "FQDN for the DOMAIN env var and verify curl",
+  ),
+  sshUser: z.string().default("admin").describe(
+    "SSH user on the vaultwarden VM",
+  ),
+  sshKeyPath: z.string().default("~/.ssh/id_ed25519").describe(
+    "Path to SSH private key",
+  ),
+  workDir: z.string().default("/opt/vaultwarden").describe(
+    "Working directory on the VM for docker-compose files",
+  ),
 });
 
 const DiscoverArgsSchema = z.object({
@@ -211,14 +258,18 @@ const DiscoverArgsSchema = z.object({
 });
 
 const DeployArgsSchema = z.object({
-  envVars: z.record(z.string(), z.string()).default({}).describe("Environment variable overrides applied on top of template defaults"),
+  envVars: z.record(z.string(), z.string()).default({}).describe(
+    "Environment variable overrides applied on top of template defaults",
+  ),
   _fetch: z.unknown().optional(),
   _ssh: z.unknown().optional(),
   _scp: z.unknown().optional(),
 });
 
 const ConfigureArgsSchema = z.object({
-  envVars: z.record(z.string(), z.string()).describe("Environment variable key-value pairs to update or append"),
+  envVars: z.record(z.string(), z.string()).describe(
+    "Environment variable key-value pairs to update or append",
+  ),
   _ssh: z.unknown().optional(),
   _scp: z.unknown().optional(),
 });
@@ -266,7 +317,8 @@ export const model = {
   globalArguments: GlobalArgsSchema,
   resources: {
     envTemplate: {
-      description: "Parsed .env.template from vaultwarden GitHub (env var catalog)",
+      description:
+        "Parsed .env.template from vaultwarden GitHub (env var catalog)",
       schema: EnvTemplateResourceSchema,
       lifetime: "infinite",
       garbageCollection: 10,
@@ -301,7 +353,10 @@ export const model = {
         const { host, sshUser, sshKeyPath } = context.globalArgs;
         const r = await sshRaw(host, sshUser, sshKeyPath, "true");
         if (r.code !== 0) {
-          return { pass: false, errors: [`Cannot reach ${sshUser}@${host} via SSH: ${r.stderr}`] };
+          return {
+            pass: false,
+            errors: [`Cannot reach ${sshUser}@${host} via SSH: ${r.stderr}`],
+          };
         }
         return { pass: true };
       },
@@ -309,14 +364,18 @@ export const model = {
   },
   methods: {
     discover: {
-      description: "Fetch and parse vaultwarden .env.template to catalog all supported env vars",
+      description:
+        "Fetch and parse vaultwarden .env.template to catalog all supported env vars",
       arguments: DiscoverArgsSchema,
       execute: async (args, context) => {
         // deno-lint-ignore no-explicit-any
         const a = args as any;
         const { version } = context.globalArgs;
         const logWriter = context.createFileWriter("log", "discover");
-        const log = async (msg: string) => { context.logger.info(msg); await logWriter.writeLine(msg); };
+        const log = async (msg: string) => {
+          context.logger.info(msg);
+          await logWriter.writeLine(msg);
+        };
 
         const url = templateUrl(version);
         await log(`Fetching .env.template from ${url}`);
@@ -346,14 +405,19 @@ export const model = {
     },
 
     deploy: {
-      description: "Deploy vaultwarden via docker-compose (fetches template, builds .env, uploads files, starts with healthcheck --wait)",
+      description:
+        "Deploy vaultwarden via docker-compose (fetches template, builds .env, uploads files, starts with healthcheck --wait)",
       arguments: DeployArgsSchema,
       execute: async (args, context) => {
         // deno-lint-ignore no-explicit-any
         const a = args as any;
-        const { version, host, fqdn, sshUser, sshKeyPath, workDir } = context.globalArgs;
+        const { version, host, fqdn, sshUser, sshKeyPath, workDir } =
+          context.globalArgs;
         const logWriter = context.createFileWriter("log", "deploy");
-        const log = async (msg: string) => { context.logger.info(msg); await logWriter.writeLine(msg); };
+        const log = async (msg: string) => {
+          context.logger.info(msg);
+          await logWriter.writeLine(msg);
+        };
 
         const fetchFn = a._fetch ?? fetch;
         const sshFn = a._ssh ?? sshOrThrow;
@@ -372,7 +436,11 @@ export const model = {
         const parsedVars = parseEnvTemplate(content);
         await log(`Parsed ${parsedVars.size} env vars from template`);
 
-        const envContent = buildEnvFile(parsedVars, a.envVars as Record<string, string>, fqdn);
+        const envContent = buildEnvFile(
+          parsedVars,
+          a.envVars as Record<string, string>,
+          fqdn,
+        );
         const composeContent = renderDockerCompose(version, workDir);
 
         const tmpEnv = `/tmp/vaultwarden-${Date.now()}.env`;
@@ -382,16 +450,32 @@ export const model = {
 
         try {
           await log(`Creating workdir ${workDir} on ${host}`);
-          await sshFn(host, sshUser, sshKeyPath, `sudo mkdir -p ${workDir} && sudo chown ${sshUser}:${sshUser} ${workDir}`);
+          await sshFn(
+            host,
+            sshUser,
+            sshKeyPath,
+            `sudo mkdir -p ${workDir} && sudo chown ${sshUser}:${sshUser} ${workDir}`,
+          );
 
           await log("Uploading .env");
           await scpFn(tmpEnv, host, sshUser, sshKeyPath, `${workDir}/.env`);
 
           await log("Uploading docker-compose.yml");
-          await scpFn(tmpCompose, host, sshUser, sshKeyPath, `${workDir}/docker-compose.yml`);
+          await scpFn(
+            tmpCompose,
+            host,
+            sshUser,
+            sshKeyPath,
+            `${workDir}/docker-compose.yml`,
+          );
 
           await log(`Starting vaultwarden (docker compose up -d --wait)`);
-          await sshFn(host, sshUser, sshKeyPath, `docker compose -f ${workDir}/docker-compose.yml up -d --wait`);
+          await sshFn(
+            host,
+            sshUser,
+            sshKeyPath,
+            `docker compose -f ${workDir}/docker-compose.yml up -d --wait`,
+          );
 
           const handle = await context.writeResource("deployment", "current", {
             host,
@@ -411,20 +495,29 @@ export const model = {
     },
 
     configure: {
-      description: "Update specific env vars in the running vaultwarden .env and force-recreate the container",
+      description:
+        "Update specific env vars in the running vaultwarden .env and force-recreate the container",
       arguments: ConfigureArgsSchema,
       execute: async (args, context) => {
         // deno-lint-ignore no-explicit-any
         const a = args as any;
         const { host, sshUser, sshKeyPath, workDir } = context.globalArgs;
         const logWriter = context.createFileWriter("log", "configure");
-        const log = async (msg: string) => { context.logger.info(msg); await logWriter.writeLine(msg); };
+        const log = async (msg: string) => {
+          context.logger.info(msg);
+          await logWriter.writeLine(msg);
+        };
 
         const sshFn = a._ssh ?? sshOrThrow;
         const scpFn = a._scp ?? scpOrThrow;
 
         await log(`Reading current .env from ${host}:${workDir}/.env`);
-        const currentEnv = await sshFn(host, sshUser, sshKeyPath, `cat ${workDir}/.env`);
+        const currentEnv = await sshFn(
+          host,
+          sshUser,
+          sshKeyPath,
+          `cat ${workDir}/.env`,
+        );
 
         const envVars = a.envVars as Record<string, string>;
         const lines = (currentEnv as string).split("\n");
@@ -442,7 +535,9 @@ export const model = {
         }
 
         for (const [key, value] of Object.entries(envVars)) {
-          if (!updated.has(key)) updatedLines.push(`${key}=${quoteEnvValue(value)}`);
+          if (!updated.has(key)) {
+            updatedLines.push(`${key}=${quoteEnvValue(value)}`);
+          }
         }
 
         const newEnv = updatedLines.join("\n");
@@ -454,7 +549,12 @@ export const model = {
           await scpFn(tmpEnv, host, sshUser, sshKeyPath, `${workDir}/.env`);
 
           await log("Force-recreating vaultwarden container");
-          await sshFn(host, sshUser, sshKeyPath, `docker compose -f ${workDir}/docker-compose.yml up -d --force-recreate vaultwarden`);
+          await sshFn(
+            host,
+            sshUser,
+            sshKeyPath,
+            `docker compose -f ${workDir}/docker-compose.yml up -d --force-recreate vaultwarden`,
+          );
 
           const handle = await context.writeResource("deployment", "current", {
             host,
@@ -473,38 +573,58 @@ export const model = {
     },
 
     verify: {
-      description: "Check vaultwarden health: SSH docker ps and local curl via --resolve",
+      description:
+        "Check vaultwarden health: SSH docker ps and local curl via --resolve",
       arguments: VerifyArgsSchema,
       execute: async (args, context) => {
         // deno-lint-ignore no-explicit-any
         const a = args as any;
         const { host, fqdn, sshUser, sshKeyPath, workDir } = context.globalArgs;
         const logWriter = context.createFileWriter("log", "verify");
-        const log = async (msg: string) => { context.logger.info(msg); await logWriter.writeLine(msg); };
+        const log = async (msg: string) => {
+          context.logger.info(msg);
+          await logWriter.writeLine(msg);
+        };
 
-        const sshRawFn = a._ssh ?? ((h: string, u: string, k: string, c: string) => sshRaw(h, u, k, c));
-        const curlFn = a._curl as ((host: string, fqdn: string) => Promise<{ code: number }>) | undefined;
+        const sshRawFn = a._ssh ??
+          ((h: string, u: string, k: string, c: string) => sshRaw(h, u, k, c));
+        const curlFn = a._curl as
+          | ((host: string, fqdn: string) => Promise<{ code: number }>)
+          | undefined;
 
         await log(`Verifying vaultwarden on ${host} (${fqdn})`);
 
         let containerRunning = false;
         try {
           const psResult = await sshRawFn(
-            host, sshUser, sshKeyPath,
+            host,
+            sshUser,
+            sshKeyPath,
             `docker compose -f ${workDir}/docker-compose.yml ps --format json`,
           );
           if (psResult.code === 0 && psResult.stdout) {
-            const containers = (psResult.stdout as string).split("\n").filter(Boolean).map((l: string) => {
-              try { return JSON.parse(l); } catch { return null; }
+            const containers = (psResult.stdout as string).split("\n").filter(
+              Boolean,
+            ).map((l: string) => {
+              try {
+                return JSON.parse(l);
+              } catch {
+                return null;
+              }
             }).filter(Boolean);
             containerRunning = containers.some((c: Record<string, string>) =>
-              (c.Service === "vaultwarden" || (c.Name && c.Name.includes("vaultwarden"))) &&
+              (c.Service === "vaultwarden" ||
+                (c.Name && c.Name.includes("vaultwarden"))) &&
               (c.State === "running" || c.Health === "healthy")
             );
           }
           await log(`Container running: ${containerRunning}`);
         } catch (e) {
-          await log(`SSH docker ps failed: ${e instanceof Error ? e.message : String(e)}`);
+          await log(
+            `SSH docker ps failed: ${
+              e instanceof Error ? e.message : String(e)
+            }`,
+          );
         }
 
         let httpReachable = false;
@@ -514,7 +634,15 @@ export const model = {
             httpReachable = r.code === 0;
           } else {
             const curlProc = new DenoCmd("curl", {
-              args: ["-sSf", "-k", "--max-time", "15", "--resolve", `${fqdn}:443:${host}`, `https://${fqdn}/alive`],
+              args: [
+                "-sSf",
+                "-k",
+                "--max-time",
+                "15",
+                "--resolve",
+                `${fqdn}:443:${host}`,
+                `https://${fqdn}/alive`,
+              ],
               stdout: "piped",
               stderr: "piped",
             });
@@ -523,7 +651,9 @@ export const model = {
           }
           await log(`HTTP reachable (https://${fqdn}/alive): ${httpReachable}`);
         } catch (e) {
-          await log(`curl check failed: ${e instanceof Error ? e.message : String(e)}`);
+          await log(
+            `curl check failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
         }
 
         const handle = await context.writeResource("verification", "current", {
