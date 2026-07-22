@@ -1,11 +1,11 @@
 manifestVersion: 1
 name: '@evrardjp/vaultwarden'
-version: 2026.07.03.1
+version: 2026.07.22.1
 description: >-
-  Vaultwarden helper model for environment template discovery/rendering and HTTP
+  ARCHIVED: Vaultwarden helper model for environment template discovery/rendering and HTTP
   health verification. Deployment and service management are handled by cfgmgmt
-  extensions.
-repository: 'https://github.com/evrardjp/swamp-vaultwarden'
+  extensions. Moved to swamp-extensions
+repository: 'https://github.com/evrardjp/swamp-extensions'
 paths:
   base: manifest
 models:
